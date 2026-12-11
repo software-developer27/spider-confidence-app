@@ -26,14 +26,22 @@ npm run build        # production build into dist/ (installable, works offline)
 npm run preview      # serve dist/ on http://localhost:4173
 ```
 
-## Put it online (free, Cloudflare Pages)
+## Put it online (free, Cloudflare Workers)
 
-1. **GitHub:** create a repository named `spider-confidence-app` and upload this folder's contents, including `functions/` and `package-lock.json`, but **not** `node_modules/` or `dist/`.
-2. **Cloudflare:** Workers & Pages, Create, Pages, Connect to Git, pick the repository.
-   - Framework preset: None. Build command: `npm run check` (tests run first, so a broken version never goes live). Build output directory: `dist`.
-   - Environment variable: `NODE_VERSION` = `22`.
-3. **Step counts:** in the Pages project, Settings, Bindings, Add, KV namespace. Variable name **COUNTS**, namespace `workbook-signups` (the same list the site uses). Then retry the deployment once.
-4. Your address will look like `spider-confidence-app.pages.dev`. Open it on a phone, add it to the Home Screen, and check that it opens in flight mode.
+The repository already holds the Cloudflare settings (`wrangler.jsonc`) and a tiny worker (`worker/index.js`) that serves the app and receives the step counts. The KV list `workbook-signups` is connected there too, so no binding has to be added by hand.
+
+1. **GitHub:** create a repository named `spider-confidence-app` and upload this folder's contents, including `wrangler.jsonc`, `worker/`, `functions/` and `package-lock.json`, but **not** `node_modules/` or `dist/`.
+2. **Cloudflare:** Workers & Pages, Create application, import the GitHub repository `spider-confidence-app`.
+3. On "Set up your application":
+   - Project name: `spider-confidence-app`
+   - Build command: `npm run check` (tests run first, so a broken version never goes live)
+   - Deploy command: `npx wrangler deploy` (the default)
+   - Advanced settings, variable: `NODE_VERSION` = `22`
+   - Then **Deploy**.
+4. The address looks like `spider-confidence-app.<your-name>.workers.dev`. Open it on a phone, add it to the Home Screen, and check that it opens in flight mode.
+5. Copy that address into the **site** project: Settings, Variables and secrets, add `APP_URL` = the address. Then retry the site's deployment, so its "Open the workbook" button leads here.
+
+The same files also work as a Pages project (`functions/api/count.js` plus a `COUNTS` binding), if you ever prefer Pages.
 
 ## Anonymous step counts
 
@@ -50,7 +58,7 @@ On by default, shown on the first screen as "Anonymous step counts: on. Nothing 
 - `src/engine/counts.ts` decides which milestones a change has reached (pure, tested). An imported backup reaches none, so steps are not counted twice.
 - `src/state/counts.ts` is the only code that sends anything: `navigator.sendBeacon("./api/count?e=<word>")`, no body, no cookie, no ID. Tests check that no other file can send and that only allowed words go out.
 - Nothing is sent in preview mode, in `npm run dev`, or when the person turned counts off.
-- `functions/api/count.js` stores each count in KV as `app:<word>:<time>:<random>`, keeps no IP address or browser details, and lets entries expire after about 13 months. Anyone could send fake counts to that address; for a free workbook that risk is accepted.
+- `functions/api/count.js` (used by `worker/index.js`) stores each count in KV as `app:<word>:<time>:<random>`, keeps no IP address or browser details, and lets entries expire after about 13 months. Anyone could send fake counts to that address; for a free workbook that risk is accepted.
 - Read the numbers on the site's private stats page (see the site's README).
 
 ## Where things live
