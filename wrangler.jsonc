@@ -1,0 +1,16 @@
+// Cloudflare Workers settings for the workbook app.
+// The build (npm run check) makes dist/, then "npx wrangler deploy" publishes it with the small worker below.
+{
+  "name": "spider-confidence-app",
+  "compatibility_date": "2026-06-01",
+  "main": "worker/index.js",
+  // The app's files. Every request for a file is served from here; only /api/count reaches the worker.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  // The anonymous step counts go to the same KV list as the site (workbook-signups).
+  "kv_namespaces": [
+    { "binding": "COUNTS", "id": "519925673bcf4c84a693563c967a1052" }
+  ]
+}
